@@ -219,7 +219,7 @@ function Get-TwitterArchiveRelationshipFileInventory {
         $resolvedPath = (Resolve-Path -LiteralPath $inputPath).Path
         if (Test-Path -LiteralPath $resolvedPath -PathType Container) {
             $files = @(Get-ChildItem -LiteralPath $resolvedPath -Recurse -File -ErrorAction Stop |
-                Where-Object { $_.Name -match '(?i)(follow|request|block|mute).*\.js
+                Where-Object { ($_.Name -match 'follow|request|block|mute') -and ($_.Name -match '\.js
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -237,7 +237,7 @@ function Get-TwitterArchiveRelationshipFileInventory {
     $sources = @(Get-TwitterFollowingSourceFiles -ArchivePath $ArchivePath)
     $records = @(Get-TwitterFollowingRecords -ArchivePath $ArchivePath)
     $relationshipFileInventory = @(Get-TwitterArchiveRelationshipFileInventory -ArchivePath $ArchivePath)
-    $potentialRequestFiles = @($relationshipFileInventory | Where-Object { $_.FileName -match '(?i)(request|pending)' })
+    $potentialRequestFiles = @($relationshipFileInventory | Where-Object { $_.FileName -match 'request|pending' })
 
     # Merge repeated IDs across files and snapshots. Prefer a valid X profile link
     # when at least one source contains it; keep every source for traceability.
@@ -415,15 +415,15 @@ function Get-TwitterArchiveRelationshipFileInventory {
     }
     Set-Content -LiteralPath $exclusiveCsvPath -Value $exclusiveCsvContent -Encoding UTF8
 
-    # This checklist is for human review only. It deliberately contains no action command.
+    # Human review only: the checklist contains no automated account actions.
     $reviewCsvRows = foreach ($record in $uniqueRecords) {
         [pscustomobject]@{
-            AccountId             = $record.AccountId
-            ProfileUrl            = $record.ProfileUrl
-            ArchiveLinkStatus     = $record.ArchiveLinkStatus
-            ManualProfileStatus   = ''
-            UserDecision          = ''
-            Notes                 = ''
+            AccountId           = $record.AccountId
+            ProfileUrl          = $record.ProfileUrl
+            ArchiveLinkStatus   = $record.ArchiveLinkStatus
+            ManualProfileStatus = ''
+            UserDecision        = ''
+            Notes               = ''
         }
     }
     $reviewCsvContent = @($reviewCsvRows | ConvertTo-Csv -NoTypeInformation)
@@ -460,7 +460,7 @@ function Get-TwitterArchiveRelationshipFileInventory {
             'A união reúne IDs encontrados nos arquivos fornecidos; backups incompletos podem continuar sem alguns IDs.',
             'A diferença entre o contador atual e os IDs encontrados não revela a identidade dos IDs ausentes.',
             'A ausência de userLink não confirma suspensão, desativação nem que o vínculo continue ativo.',
-            'O inventário identifica nomes de arquivos relacionados; possíveis arquivos de solicitação não são interpretados automaticamente.',
+            'O inventário lista nomes de arquivos relacionados; possíveis arquivos de solicitação não são interpretados automaticamente.',
             'A lista de revisão é destinada à conferência humana e não executa ações na conta.',
             'Nenhuma ação de seguir, deixar de seguir ou cancelar solicitação é executada.'
         )
@@ -469,8 +469,8 @@ function Get-TwitterArchiveRelationshipFileInventory {
     $json = [pscustomobject]@{
         Summary          = $summary
         Sources          = @($sourceSummary)
-        Accounts         = @($uniqueRecords)
-        SourceOnlyIds    = @($exclusiveRecords)
+        Accounts          = @($uniqueRecords)
+        SourceOnlyIds     = @($exclusiveRecords)
         RelationshipFiles = @($relationshipFileInventory)
     }
     $json | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
@@ -568,8 +568,8 @@ code { font-family:ui-monospace,Consolas,monospace; }
 <div class="notice">
 <strong>Comparação:</strong> $safeCountComparison
 <br><br><strong>Limite técnico:</strong> o programa só pode reunir IDs que existam nos arquivos escolhidos. Se o backup não contiver os IDs, a diferença numérica não permite reconstruí-los nem determinar quais contas estão suspensas, desativadas ou ocultas.
-<br><br><strong>Revisão manual:</strong> os links abrem perfis individualmente no X. O campo “sem link válido” descreve o conteúdo do arquivo, não o estado atual da conta. A planilha following-review-checklist.csv permite anotar o resultado da conferência sem executar ações.
-<br><br><strong>Solicitações:</strong> relationship-file-inventory.csv lista arquivos cujo nome sugere relações, solicitações, bloqueios ou silenciamentos. Um nome de arquivo não prova que ele contenha solicitações enviadas nem que seu formato seja conhecido.
+<br><br><strong>Revisão manual:</strong> os links abrem perfis individualmente no X. O campo “sem link válido” descreve o conteúdo do arquivo, não o estado atual da conta. Use following-review-checklist.csv para anotar o resultado da conferência.
+<br><br><strong>Solicitações:</strong> relationship-file-inventory.csv lista arquivos com nomes relacionados a solicitações ou relações. O nome não comprova que o conteúdo represente solicitações enviadas.
 </div>
 <h2>Comparação entre arquivos e backups</h2>
 <table><thead><tr><th>Origem</th><th>Registros</th><th>IDs únicos</th><th>Duplicados</th><th>IDs exclusivos desta origem</th><th>Registros sem link válido</th></tr></thead><tbody>
@@ -603,40 +603,28 @@ $accountRowsText
         ArchiveSourceOnlyAccounts = $exclusiveRecords.Count
         CsvPath                   = $csvPath
         ComparisonCsvPath         = $comparisonCsvPath
-        ExclusiveIdsCsvPath       = $exclusiveCsvPath
-        ReviewChecklistCsvPath    = $reviewChecklistCsvPath
+        ExclusiveIdsCsvPath          = $exclusiveCsvPath
+        ReviewChecklistCsvPath       = $reviewChecklistCsvPath
         RelationshipInventoryCsvPath = $relationshipInventoryCsvPath
-        RelationshipFilesFound    = $relationshipFileInventory.Count
-        PotentialRequestFilesFound = $potentialRequestFiles.Count
-        HtmlPath                  = $htmlPath
+        RelationshipFilesFound       = $relationshipFileInventory.Count
+        PotentialRequestFilesFound   = $potentialRequestFiles.Count
+        HtmlPath                     = $htmlPath
         JsonPath                  = $jsonPath
         OutputDirectory            = (Resolve-Path -LiteralPath $OutputDirectory).Path
     }
 }
 
 Export-ModuleMember -Function New-TwitterCleanReport, Get-TwitterFollowingRecords
- } |
+) } |
                 Sort-Object FullName)
 
             foreach ($file in $files) {
-                $category = if ($file.Name -match '(?i)(request|pending)') {
-                    'Possível arquivo de solicitações; conteúdo não interpretado'
-                }
-                elseif ($file.Name -match '(?i)following') {
-                    'Seguindo'
-                }
-                elseif ($file.Name -match '(?i)follower') {
-                    'Seguidores'
-                }
-                elseif ($file.Name -match '(?i)block') {
-                    'Bloqueios'
-                }
-                elseif ($file.Name -match '(?i)mute') {
-                    'Silenciamentos'
-                }
-                else {
-                    'Outro arquivo relacionado'
-                }
+                $category = 'Outro arquivo relacionado'
+                if ($file.Name -match 'request|pending') { $category = 'Possível arquivo de solicitações; conteúdo não interpretado' }
+                elseif ($file.Name -match 'following') { $category = 'Seguindo' }
+                elseif ($file.Name -match 'follower') { $category = 'Seguidores' }
+                elseif ($file.Name -match 'block') { $category = 'Bloqueios' }
+                elseif ($file.Name -match 'mute') { $category = 'Silenciamentos' }
 
                 $inventory += [pscustomobject]@{
                     SnapshotPath = $resolvedPath
@@ -654,7 +642,7 @@ Export-ModuleMember -Function New-TwitterCleanReport, Get-TwitterFollowingRecord
                 $entries = @($archive.Entries |
                     Where-Object {
                         $leafName = [System.IO.Path]::GetFileName($_.FullName)
-                        $leafName -match '(?i)(follow|request|block|mute).*\.js
+                        ($leafName -match 'follow|request|block|mute') -and ($leafName -match '\.js
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -1013,30 +1001,18 @@ $accountRowsText
 }
 
 Export-ModuleMember -Function New-TwitterCleanReport, Get-TwitterFollowingRecords
-
+)
                     } |
                     Sort-Object FullName)
 
                 foreach ($entry in $entries) {
                     $leafName = [System.IO.Path]::GetFileName($entry.FullName)
-                    $category = if ($leafName -match '(?i)(request|pending)') {
-                        'Possível arquivo de solicitações; conteúdo não interpretado'
-                    }
-                    elseif ($leafName -match '(?i)following') {
-                        'Seguindo'
-                    }
-                    elseif ($leafName -match '(?i)follower') {
-                        'Seguidores'
-                    }
-                    elseif ($leafName -match '(?i)block') {
-                        'Bloqueios'
-                    }
-                    elseif ($leafName -match '(?i)mute') {
-                        'Silenciamentos'
-                    }
-                    else {
-                        'Outro arquivo relacionado'
-                    }
+                    $category = 'Outro arquivo relacionado'
+                    if ($leafName -match 'request|pending') { $category = 'Possível arquivo de solicitações; conteúdo não interpretado' }
+                    elseif ($leafName -match 'following') { $category = 'Seguindo' }
+                    elseif ($leafName -match 'follower') { $category = 'Seguidores' }
+                    elseif ($leafName -match 'block') { $category = 'Bloqueios' }
+                    elseif ($leafName -match 'mute') { $category = 'Silenciamentos' }
 
                     $inventory += [pscustomobject]@{
                         SnapshotPath = $resolvedPath
@@ -1053,7 +1029,7 @@ Export-ModuleMember -Function New-TwitterCleanReport, Get-TwitterFollowingRecord
         }
         elseif ([System.IO.Path]::GetExtension($resolvedPath) -ieq '.js') {
             $leafName = [System.IO.Path]::GetFileName($resolvedPath)
-            if ($leafName -match '(?i)(follow|request|block|mute).*\.js
+            if (($leafName -match 'follow|request|block|mute') -and ($leafName -match '\.js
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -1412,22 +1388,13 @@ $accountRowsText
 }
 
 Export-ModuleMember -Function New-TwitterCleanReport, Get-TwitterFollowingRecords
-) {
-                $category = if ($leafName -match '(?i)(request|pending)') {
-                    'Possível arquivo de solicitações; conteúdo não interpretado'
-                }
-                elseif ($leafName -match '(?i)following') {
-                    'Seguindo'
-                }
-                elseif ($leafName -match '(?i)follower') {
-                    'Seguidores'
-                }
-                elseif ($leafName -match '(?i)block') {
-                    'Bloqueios'
-                }
-                else {
-                    'Silenciamentos'
-                }
+)) {
+                $category = 'Outro arquivo relacionado'
+                if ($leafName -match 'request|pending') { $category = 'Possível arquivo de solicitações; conteúdo não interpretado' }
+                elseif ($leafName -match 'following') { $category = 'Seguindo' }
+                elseif ($leafName -match 'follower') { $category = 'Seguidores' }
+                elseif ($leafName -match 'block') { $category = 'Bloqueios' }
+                elseif ($leafName -match 'mute') { $category = 'Silenciamentos' }
 
                 $item = Get-Item -LiteralPath $resolvedPath
                 $inventory += [pscustomobject]@{
