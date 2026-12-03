@@ -53,6 +53,8 @@ try {
     Write-Host "Registros duplicados:              $($report.DuplicateRecords)"
     Write-Host "Sem link válido no arquivo:        $($report.MissingArchiveLinks)"
     Write-Host "IDs encontrados em uma origem:     $($report.ArchiveSourceOnlyAccounts)"
+    Write-Host "Arquivos relacionados encontrados: $($report.RelationshipFilesFound)"
+    Write-Host "Possíveis arquivos de solicitações: $($report.PotentialRequestFilesFound)"
 
     if ($null -ne $report.UnmatchedFollowingCount) {
         Write-Host "Contador sem ID correspondente:     $($report.UnmatchedFollowingCount)"
@@ -64,6 +66,8 @@ try {
     Write-Host "Lista consolidada:   $($report.CsvPath)"
     Write-Host "Comparação de fontes: $($report.ComparisonCsvPath)"
     Write-Host "IDs exclusivos:      $($report.ExclusiveIdsCsvPath)"
+    Write-Host "Checklist de revisão: $($report.ReviewChecklistCsvPath)"
+    Write-Host "Inventário de arquivos: $($report.RelationshipInventoryCsvPath)"
     Write-Host "Dados JSON:          $($report.JsonPath)"
     Write-Host ''
 
