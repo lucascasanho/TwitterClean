@@ -48,7 +48,7 @@ window.YTD.following.part0 = [
         throw "Esperado gap de 48 IDs; recebido $($result.UnmatchedFollowingCount)."
     }
 
-    foreach ($path in @($result.CsvPath, $result.HtmlPath, $result.JsonPath, $result.ComparisonCsvPath, $result.ExclusiveIdsCsvPath)) {
+    foreach ($path in @($result.CsvPath, $result.HtmlPath, $result.JsonPath, $result.ComparisonCsvPath, $result.ExclusiveIdsCsvPath, $result.ReviewChecklistCsvPath, $result.RelationshipInventoryCsvPath)) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Arquivo de relatório não foi criado: $path"
         }
@@ -57,6 +57,22 @@ window.YTD.following.part0 = [
     $csvRows = @(Import-Csv -LiteralPath $result.CsvPath)
     if ($csvRows.Count -ne 2) {
         throw "Esperado 2 linhas únicas no CSV; recebido $($csvRows.Count)."
+    }
+
+    $reviewRows = @(Import-Csv -LiteralPath $result.ReviewChecklistCsvPath)
+    if ($reviewRows.Count -ne 2) {
+        throw "Esperadas 2 linhas no checklist; recebidas $($reviewRows.Count)."
+    }
+    if ($reviewRows[0].UserDecision -ne '' -or $reviewRows[0].ManualProfileStatus -ne '') {
+        throw 'O checklist deve iniciar sem decisão presumida pelo programa.'
+    }
+
+    $inventoryRows = @(Import-Csv -LiteralPath $result.RelationshipInventoryCsvPath)
+    if ($inventoryRows.Count -ne 1 -or $inventoryRows[0].FileName -ne 'following.js') {
+        throw 'O inventário de arquivos relacionados não identificou following.js.'
+    }
+    if ($result.PotentialRequestFilesFound -ne 0) {
+        throw 'O teste não deveria detectar arquivos de solicitação neste conjunto.'
     }
 
     $jsonText = Get-Content -LiteralPath $result.JsonPath -Raw
@@ -133,6 +149,7 @@ window.YTD.following.part0 = [
     $archiveData = Join-Path $archiveRoot 'data'
     New-Item -ItemType Directory -Path $archiveData -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $archiveData 'following.js') -Value $sample -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $archiveData 'pending_follow_requests.js') -Value 'Arquivo fictício de teste; conteúdo não interpretado.' -Encoding UTF8
 
     $zipPath = Join-Path $testRoot 'sample-x-archive.zip'
     Compress-Archive -Path (Join-Path $archiveRoot '*') -DestinationPath $zipPath -Force
@@ -141,6 +158,13 @@ window.YTD.following.part0 = [
     $zipResult = New-TwitterCleanReport -ArchivePath $zipPath -OutputDirectory $zipReportPath
     if ($zipResult.UniqueFollowing -ne 2 -or $zipResult.MissingArchiveLinks -ne 1) {
         throw 'A leitura do ZIP não produziu os resultados esperados.'
+    }
+    if ($zipResult.RelationshipFilesFound -ne 2 -or $zipResult.PotentialRequestFilesFound -ne 1) {
+        throw 'O inventário do ZIP não identificou os arquivos de seguindo e o possível arquivo de solicitações.'
+    }
+    $zipInventory = @(Import-Csv -LiteralPath $zipResult.RelationshipInventoryCsvPath)
+    if (@($zipInventory | Where-Object { $_.FileName -eq 'pending_follow_requests.js' }).Count -ne 1) {
+        throw 'O inventário não listou o nome do possível arquivo de solicitações.'
     }
 
     Write-Host 'Todos os testes do TwitterClean passaram.' -ForegroundColor Green
