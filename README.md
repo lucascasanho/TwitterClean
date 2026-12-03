@@ -2,7 +2,7 @@
 
 Ferramenta local em PowerShell para consolidar e analisar os registros de contas seguidas encontrados em arquivos de dados do X.
 
-**Versão:** 0.3.0  
+**Versão:** 0.4.0  
 **Plataforma:** Windows PowerShell 5.1 ou PowerShell 7+  
 **Dependências:** nenhuma biblioteca externa  
 **Rede:** nenhuma conexão com o X ou outro serviço
@@ -17,6 +17,8 @@ Ferramenta local em PowerShell para consolidar e analisar os registros de contas
 - Compara a quantidade de IDs encontrados com o número de contas seguidas informado manualmente.
 - Mostra quais IDs aparecem exclusivamente em uma das origens.
 - Gera relatórios HTML, CSV e JSON para revisão local.
+- Gera um checklist CSV em branco para registrar manualmente o resultado da revisão de cada perfil.
+- Lista arquivos do ZIP com nomes relacionados a seguindo, seguidores, solicitações, bloqueios e silenciamentos, sem presumir que seus formatos sejam conhecidos.
 
 **Não é necessário ter conta de desenvolvedor, criar aplicativo, autorizar OAuth, informar senha ou comprar créditos de API.** O TwitterClean não faz login, não consulta o site do X e não envia os arquivos para lugar algum.
 
@@ -32,7 +34,7 @@ Da mesma forma:
 - uma diferença de contagem não identifica quais contas estão ocultas, suspensas ou indisponíveis;
 - um backup antigo pode conter vínculos que já não existem hoje.
 
-Para confirmar o estado de uma conta, é necessário abrir o perfil pelo link gerado e interpretar a informação exibida pelo próprio X. O programa não automatiza essa consulta.
+Para confirmar o estado de uma conta, é necessário abrir o perfil pelo link gerado e interpretar a informação exibida pelo próprio X. O programa não automatiza essa consulta. A planilha `following-review-checklist.csv` serve para registrar essa conferência manual.
 
 ## Como executar no Windows
 
@@ -91,6 +93,8 @@ Por padrão, o programa cria uma pasta TwitterClean-Report-AAAA... no diretório
 | following-report.csv | Lista consolidada, uma linha por ID, com todas as origens |
 | archive-comparison.csv | Quantidade de registros e IDs únicos por origem |
 | archive-exclusive-ids.csv | IDs encontrados em apenas uma das origens |
+| following-review-checklist.csv | Checklist manual com uma linha por ID e campos em branco para status, decisão e observações |
+| relationship-file-inventory.csv | Nomes, tamanhos e categorias dos arquivos relacionados encontrados no ZIP ou pasta; possíveis arquivos de solicitação não são interpretados |
 | following-report.json | Dados estruturados, resumo, origens e lista consolidada |
 
 Para gerar os relatórios sem abrir automaticamente o HTML:
@@ -119,7 +123,13 @@ O processamento é feito localmente. Não há autenticação, solicitação de s
 
 Os relatórios contêm IDs e informações da sua rede de contatos. Não os publique nem os envie ao repositório.
 
-O TwitterClean não executa follow ou unfollow. A revisão dos perfis e qualquer ação na conta permanecem sob controle do usuário.
+O TwitterClean não executa follow, unfollow nem cancelamento de solicitações. Não automatiza o site, não usa cookies nem endpoints internos do X. A lista e o checklist são apenas instrumentos de revisão manual.
+
+### Solicitações de seguir enviadas
+
+O X documenta o cancelamento de uma solicitação enviada pela página do perfil da conta protegida: quando a solicitação ainda está pendente, o botão `Pending`/`Pendente` pode ser usado para cancelar. A documentação consultada não descreve uma lista central de todas as solicitações enviadas. O arquivo `relationship-file-inventory.csv` apenas mostra se o ZIP contém algum arquivo com nome sugestivo, como `request` ou `pending`; ele não comprova que o arquivo represente solicitações enviadas nem interpreta um formato não documentado.
+
+Referências: [FAQ oficial sobre seguir](https://help.x.com/en/using-x/following-faqs) e [regras de automação do X](https://help.x.com/en/rules-and-policies/x-automation). As regras do X proíbem unfollow em massa, agressivo ou indiscriminado por aplicativos, e proíbem automação não baseada na API, como scripts que operam o site. Por isso, este projeto não implementa uma rotina de unfollow em lote.
 
 ## Testes
 
@@ -127,7 +137,7 @@ Com Windows PowerShell 5.1 ou PowerShell 7+:
 
         .\tests\Test-TwitterClean.ps1
 
-Os testes usam dados fictícios temporários e verificam leitura de arquivos JS e ZIP, consolidação de várias origens, tratamento de duplicações, seleção de links válidos, rejeição de links inseguros e cálculo de divergências. Não fazem login nem chamadas de rede.
+Os testes usam dados fictícios temporários e verificam leitura de arquivos JS e ZIP, consolidação de várias origens, tratamento de duplicações, seleção de links válidos, rejeição de links inseguros, cálculo de divergências, geração do checklist e inventário de nomes de arquivos. Não fazem login nem chamadas de rede.
 
 ## Estrutura do projeto
 
