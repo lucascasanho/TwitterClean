@@ -452,6 +452,7 @@ function New-TwitterCleanReport {
     $comparisonCsvPath = Join-Path $OutputDirectory 'archive-comparison.csv'
     $exclusiveCsvPath = Join-Path $OutputDirectory 'archive-exclusive-ids.csv'
     $reviewChecklistCsvPath = Join-Path $OutputDirectory 'following-review-checklist.csv'
+    $profileReviewCsvPath = Join-Path $OutputDirectory 'profiles-needing-review.csv'
     $relationshipInventoryCsvPath = Join-Path $OutputDirectory 'relationship-file-inventory.csv'
 
     $accountCsvRows = foreach ($record in $uniqueRecords) {
@@ -510,6 +511,34 @@ function New-TwitterCleanReport {
     }
     Set-Content -LiteralPath $reviewChecklistCsvPath -Value $reviewCsvContent -Encoding UTF8
 
+    # These are review candidates only, not confirmed suspended or deleted accounts.
+    $profileReviewCandidates = @($uniqueRecords | Where-Object {
+        -not (Test-TwitterCleanSafeArchiveLink -Url $_.ArchiveUserLink)
+    })
+    $profileReviewRows = foreach ($record in $profileReviewCandidates) {
+        $reason = if ([string]::IsNullOrWhiteSpace([string]$record.ArchiveUserLink)) {
+            'Sem userLink no arquivo; pode ser perfil protegido, desativado ou dado incompleto. Confirmar manualmente.'
+        }
+        else {
+            'userLink não reconhecido; verificar o perfil pelo ID antes de decidir.'
+        }
+
+        [pscustomobject]@{
+            AccountId           = $record.AccountId
+            ProfileUrl          = $record.ProfileUrl
+            ReviewReason        = $reason
+            ArchiveSources      = (@($record.ArchiveSources) -join ' | ')
+            ManualProfileStatus = ''
+            UserDecision        = ''
+            Notes               = ''
+        }
+    }
+    $profileReviewContent = @($profileReviewRows | ConvertTo-Csv -NoTypeInformation)
+    if ($profileReviewContent.Count -eq 0) {
+        $profileReviewContent = @('"AccountId","ProfileUrl","ReviewReason","ArchiveSources","ManualProfileStatus","UserDecision","Notes"')
+    }
+    Set-Content -LiteralPath $profileReviewCsvPath -Value $profileReviewContent -Encoding UTF8
+
     $inventoryCsvContent = @($relationshipFileInventory | ConvertTo-Csv -NoTypeInformation)
     if ($inventoryCsvContent.Count -eq 0) {
         $inventoryCsvContent = @('"SnapshotPath","FileName","SourceFile","SizeBytes","Category"')
@@ -529,6 +558,7 @@ function New-TwitterCleanReport {
         ArchiveSourceOnlyAccounts   = $exclusiveRecords.Count
         RelationshipFilesFound       = $relationshipFileInventory.Count
         PotentialRequestFilesFound   = $potentialRequestFiles.Count
+        ProfilesNeedingManualReview  = $profileReviewCandidates.Count
         CountComparison              = $countComparison
         GeneratedAt                  = (Get-Date).ToString('o')
         NetworkRequests               = 0
@@ -550,6 +580,7 @@ function New-TwitterCleanReport {
         Accounts          = @($uniqueRecords)
         SourceOnlyIds     = @($exclusiveRecords)
         RelationshipFiles = @($relationshipFileInventory)
+        ProfileReviewCandidates = @($profileReviewCandidates)
     }
     $json | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
 
@@ -647,6 +678,7 @@ code { font-family:ui-monospace,Consolas,monospace; }
 <strong>Comparação:</strong> $safeCountComparison
 <br><br><strong>Limite técnico:</strong> o programa só pode reunir IDs que existam nos arquivos escolhidos. Se o backup não contiver os IDs, a diferença numérica não permite reconstruí-los nem determinar quais contas estão suspensas, desativadas ou ocultas.
 <br><br><strong>Revisão manual:</strong> os links abrem perfis individualmente no X. O campo “sem link válido” descreve o conteúdo do arquivo, não o estado atual da conta. Use following-review-checklist.csv para anotar o resultado da conferência.
+<br><br><strong>Perfis para revisar:</strong> profiles-needing-review.csv contém apenas registros sem link válido no arquivo. Eles podem corresponder a perfis protegidos, desativados ou a dados incompletos. A lista não confirma suspensão nem executa unfollow.
 <br><br><strong>Solicitações:</strong> relationship-file-inventory.csv lista arquivos com nomes relacionados a solicitações ou relações. O nome não comprova que o conteúdo represente solicitações enviadas.
 </div>
 <h2>Comparação entre arquivos e backups</h2>
@@ -683,6 +715,8 @@ $accountRowsText
         ComparisonCsvPath         = $comparisonCsvPath
         ExclusiveIdsCsvPath          = $exclusiveCsvPath
         ReviewChecklistCsvPath       = $reviewChecklistCsvPath
+        ProfilesNeedingReviewCsvPath = $profileReviewCsvPath
+        ProfilesNeedingManualReview  = $profileReviewCandidates.Count
         RelationshipInventoryCsvPath = $relationshipInventoryCsvPath
         RelationshipFilesFound       = $relationshipFileInventory.Count
         PotentialRequestFilesFound   = $potentialRequestFiles.Count
