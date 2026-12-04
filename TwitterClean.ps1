@@ -54,6 +54,7 @@ try {
     Write-Host "Sem link válido no arquivo:        $($report.MissingArchiveLinks)"
     Write-Host "IDs encontrados em uma origem:     $($report.ArchiveSourceOnlyAccounts)"
     Write-Host "Arquivos relacionados encontrados: $($report.RelationshipFilesFound)"
+    Write-Host "Perfis que precisam de revisão:    $($report.ProfilesNeedingManualReview)"
     Write-Host "Possíveis arquivos de solicitações: $($report.PotentialRequestFilesFound)"
 
     if ($null -ne $report.UnmatchedFollowingCount) {
@@ -67,6 +68,7 @@ try {
     Write-Host "Comparação de fontes: $($report.ComparisonCsvPath)"
     Write-Host "IDs exclusivos:      $($report.ExclusiveIdsCsvPath)"
     Write-Host "Checklist de revisão: $($report.ReviewChecklistCsvPath)"
+    Write-Host "Perfis para revisar:  $($report.ProfilesNeedingReviewCsvPath)"
     Write-Host "Inventário de arquivos: $($report.RelationshipInventoryCsvPath)"
     Write-Host "Dados JSON:          $($report.JsonPath)"
     Write-Host ''
