@@ -48,7 +48,7 @@ window.YTD.following.part0 = [
         throw "Esperado gap de 48 IDs; recebido $($result.UnmatchedFollowingCount)."
     }
 
-    foreach ($path in @($result.CsvPath, $result.HtmlPath, $result.JsonPath, $result.ComparisonCsvPath, $result.ExclusiveIdsCsvPath, $result.ReviewChecklistCsvPath, $result.RelationshipInventoryCsvPath)) {
+    foreach ($path in @($result.CsvPath, $result.HtmlPath, $result.JsonPath, $result.ComparisonCsvPath, $result.ExclusiveIdsCsvPath, $result.ReviewChecklistCsvPath, $result.ProfilesNeedingReviewCsvPath, $result.RelationshipInventoryCsvPath)) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Arquivo de relatório não foi criado: $path"
         }
@@ -65,6 +65,17 @@ window.YTD.following.part0 = [
     }
     if ($reviewRows[0].UserDecision -ne '' -or $reviewRows[0].ManualProfileStatus -ne '') {
         throw 'O checklist deve iniciar sem decisão presumida pelo programa.'
+    }
+
+    if ($result.ProfilesNeedingManualReview -ne 1) {
+        throw "Esperado 1 perfil para revisão; recebido $($result.ProfilesNeedingManualReview)."
+    }
+    $profileReviewRows = @(Import-Csv -LiteralPath $result.ProfilesNeedingReviewCsvPath)
+    if ($profileReviewRows.Count -ne 1 -or $profileReviewRows[0].AccountId -ne '1002') {
+        throw 'A lista de perfis para revisar não isolou a conta sem userLink.'
+    }
+    if ($profileReviewRows[0].UserDecision -ne '') {
+        throw 'A lista de revisão não deve presumir a decisão do usuário.'
     }
 
     $inventoryRows = @(Import-Csv -LiteralPath $result.RelationshipInventoryCsvPath)
@@ -128,6 +139,13 @@ window.YTD.following.part0 = [
     $account1004 = @($multiRows | Where-Object { $_.AccountId -eq '1004' })[0]
     if ($account1004.ArchiveLinkStatus -ne 'Link não reconhecido; revisão manual') {
         throw 'O link externo/inseguro não foi marcado para revisão manual.'
+    }
+    if ($multiResult.ProfilesNeedingManualReview -ne 1) {
+        throw 'A consolidação deve manter somente o registro sem link válido na lista de revisão.'
+    }
+    $multiProfileReview = @(Import-Csv -LiteralPath $multiResult.ProfilesNeedingReviewCsvPath)
+    if ($multiProfileReview.Count -ne 1 -or $multiProfileReview[0].AccountId -ne '1004') {
+        throw 'A lista de revisão da consolidação incluiu contas com links válidos ou não incluiu o link inválido.'
     }
 
     $multiHtml = Get-Content -LiteralPath $multiResult.HtmlPath -Raw
