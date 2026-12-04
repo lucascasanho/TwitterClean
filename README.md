@@ -2,7 +2,7 @@
 
 Ferramenta local em PowerShell para consolidar e analisar os registros de contas seguidas encontrados em arquivos de dados do X.
 
-**Versão:** 0.4.0  
+**Versão:** 0.5.0  
 **Plataforma:** Windows PowerShell 5.1 ou PowerShell 7+  
 **Dependências:** nenhuma biblioteca externa  
 **Rede:** nenhuma conexão com o X ou outro serviço
@@ -18,6 +18,7 @@ Ferramenta local em PowerShell para consolidar e analisar os registros de contas
 - Mostra quais IDs aparecem exclusivamente em uma das origens.
 - Gera relatórios HTML, CSV e JSON para revisão local.
 - Gera um checklist CSV em branco para registrar manualmente o resultado da revisão de cada perfil.
+- Gera `profiles-needing-review.csv` apenas com IDs cujo `userLink` está ausente ou não é reconhecido, para priorizar a conferência de perfis potencialmente indisponíveis. A lista não confirma suspensão, desativação ou proteção.
 - Lista arquivos do ZIP com nomes relacionados a seguindo, seguidores, solicitações, bloqueios e silenciamentos, sem presumir que seus formatos sejam conhecidos.
 
 **Não é necessário ter conta de desenvolvedor, criar aplicativo, autorizar OAuth, informar senha ou comprar créditos de API.** O TwitterClean não faz login, não consulta o site do X e não envia os arquivos para lugar algum.
@@ -94,6 +95,7 @@ Por padrão, o programa cria uma pasta TwitterClean-Report-AAAA... no diretório
 | archive-comparison.csv | Quantidade de registros e IDs únicos por origem |
 | archive-exclusive-ids.csv | IDs encontrados em apenas uma das origens |
 | following-review-checklist.csv | Checklist manual com uma linha por ID e campos em branco para status, decisão e observações |
+| profiles-needing-review.csv | Apenas IDs sem link de perfil válido no arquivo; candidatos à verificação manual, não contas confirmadamente suspensas |
 | relationship-file-inventory.csv | Nomes, tamanhos e categorias dos arquivos relacionados encontrados no ZIP ou pasta; possíveis arquivos de solicitação não são interpretados |
 | following-report.json | Dados estruturados, resumo, origens e lista consolidada |
 
@@ -111,6 +113,7 @@ Para escolher a pasta de saída:
 - **IDs únicos reunidos:** quantidade de IDs distintos após juntar as origens.
 - **Registros duplicados:** ocorrências repetidas do mesmo ID, inclusive entre backups.
 - **Sem link válido:** IDs para os quais nenhum dos arquivos fornecidos contém um userLink reconhecido.
+- **Perfis para revisar:** subconjunto dos IDs sem link válido. Um userLink ausente pode ocorrer quando o perfil não está acessível no arquivo, por exemplo, em contas protegidas ou desativadas; também pode refletir dados incompletos. Confirme cada perfil antes de decidir.
 - **Contagem sem ID correspondente:** quanto o contador informado excede os IDs reunidos. Não representa uma lista recuperável de contas.
 - **IDs acima do contador:** quanto os backups antigos contêm a mais que o contador atual.
 - **IDs exclusivos desta origem:** IDs que só aparecem em um dos arquivos ou locais informados.
@@ -127,7 +130,7 @@ O TwitterClean não executa follow, unfollow nem cancelamento de solicitações.
 
 ### Solicitações de seguir enviadas
 
-O X documenta o cancelamento de uma solicitação enviada pela página do perfil da conta protegida: quando a solicitação ainda está pendente, o botão `Pending`/`Pendente` pode ser usado para cancelar. A documentação consultada não descreve uma lista central de todas as solicitações enviadas. O arquivo `relationship-file-inventory.csv` apenas mostra se o ZIP contém algum arquivo com nome sugestivo, como `request` ou `pending`; ele não comprova que o arquivo represente solicitações enviadas nem interpreta um formato não documentado.
+O X documenta o cancelamento de uma solicitação enviada pela página do perfil da conta protegida: quando a solicitação ainda está pendente, o botão `Pending`/`Pendente` pode ser usado para cancelar. A documentação consultada não descreve uma lista central de todas as solicitações enviadas. A documentação comunitária disponível do formato do arquivo de dados também não especifica um arquivo padrão `pending_follow_requests`; por isso, o TwitterClean apenas inventaria arquivos cujo nome sugira solicitações. Depois de receber um ZIP real, verifique se há algum arquivo correspondente e seu conteúdo antes de concluir que todas as solicitações foram exportadas.
 
 Referências: [FAQ oficial sobre seguir](https://help.x.com/en/using-x/following-faqs) e [regras de automação do X](https://help.x.com/en/rules-and-policies/x-automation). As regras do X proíbem unfollow em massa, agressivo ou indiscriminado por aplicativos, e proíbem automação não baseada na API, como scripts que operam o site. Por isso, este projeto não implementa uma rotina de unfollow em lote.
 
